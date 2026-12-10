@@ -85,7 +85,7 @@ sorobanRpc:
   #     data_path: /var/lib/stellar/rpc-v2
   #   history:
   #     earliest_ledger: "now"
-  #     retention_window: 120960
+  #     retention_window: 130000
   #   service:
   #     endpoint: "0.0.0.0:8000"
   #     admin_endpoint: "0.0.0.0:6061"
