@@ -13,10 +13,10 @@ sorobanRpc:
   tolerations:
     - key: dedicated
       operator: Equal
-      value: stellar-rpc
+      value: rpc-v2
       effect: NoSchedule
   nodeSelector:
-    dedicated: stellar-rpc
+    dedicated: rpc-v2
   persistence:
     enabled: true
     ## query: /var/lib/stellar itself. 3,000 IOPS, 175 MiB/s.

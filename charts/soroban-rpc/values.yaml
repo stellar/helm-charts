@@ -354,7 +354,7 @@ sorobanRpc:
   # tolerations:
   #   - key: dedicated
   #     operator: Equal
-  #     value: stellar-rpc
+  #     value: rpc-v2
   #     effect: NoSchedule
 
   ## Example podDisruptionBudget
