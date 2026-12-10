@@ -1,6 +1,6 @@
 ---
-## Lint scenario: rpcv2 with full history. Same NVMe hostPath for the live data, plus
-## the cold-storage PVC for the ledgers and events, pointed at from rpcv2Config.storage.
+## Lint scenario: rpcv2 with full history. The same four PVCs as the short-retention
+## scenario, with the query and bin volumes sized for the whole history.
 global:
   image:
     sorobanRpc:
@@ -12,38 +12,48 @@ sorobanRpc:
   tolerations:
     - key: dedicated
       operator: Equal
-      value: rpc-nvme
+      value: stellar-rpc
       effect: NoSchedule
   nodeSelector:
-    dedicated: rpc-nvme
+    dedicated: stellar-rpc
   persistence:
     enabled: true
-    type: hostPath
-    hostPath:
-      path: /mnt/k8s-disks/0/stellar-rpc
+    ## query: /var/lib/stellar itself. 3,000 IOPS, 175 MiB/s.
+    type: pvc
+    storageClass: default
+    size: 8Ti
+    volumeAttributesClassName: gp3-3000-175
     persistentVolumeClaimRetentionPolicy:
       whenDeleted: Retain
       whenScaled: Retain
-    coldStorage:
-      enabled: true
-      storageClass: default
-      size: 10Ti
+    volumes:
+      ## 3,000 IOPS, 125 MiB/s.
+      - name: small
+        mountPath: /var/lib/stellar-small
+        size: 10Gi
+        volumeAttributesClassName: gp3-3000-125
+      ## 3,000 IOPS, 175 MiB/s.
+      - name: hot
+        mountPath: /var/lib/stellar-hot
+        size: 100Gi
+        volumeAttributesClassName: gp3-3000-175
+      ## 3,000 IOPS, 125 MiB/s.
+      - name: bin
+        mountPath: /var/lib/stellar-bin
+        size: 512Gi
+        volumeAttributesClassName: gp3-3000-125
   rpcv2Config:
-    ## All seven rpcv2 stores, split across the two disks. The hot tier (live RocksDB for
-    ## chunks not yet packed) and the catalog (which chunks the node holds) stay on NVMe.
-    ## Every packed, immutable store and its indexes go to the cold-storage PVC.
     storage:
-      default_data_dir: /var/lib/stellar/rpc-v2
-      hot: /var/lib/stellar/rpc-v2/hot
-      catalog: /var/lib/stellar/rpc-v2/catalog/rocksdb
-      ledgers: /var/lib/stellar-cold-storage/ledgers
-      events: /var/lib/stellar-cold-storage/events
-      events_index: /var/lib/stellar-cold-storage/events_index
-      txhash_raw: /var/lib/stellar-cold-storage/txhash_raw
-      txhash_index: /var/lib/stellar-cold-storage/txhash_index
-    retention:
+      ## query: ledgers, events, events_index and txhash_index default to paths under it.
+      data_path: /var/lib/stellar/rpc-v2
+      catalog: /var/lib/stellar-small/catalog
+      hot_wal: /var/lib/stellar-small/hot-wal
+      hot: /var/lib/stellar-hot/hot
+      txhashes: /var/lib/stellar-bin/txhashes
+      scratch: /var/lib/stellar-bin/scratch
+    history:
       earliest_ledger: "genesis"
-      retention_chunks: 0
+      retention_window: 0
     service:
       endpoint: "0.0.0.0:8000"
       admin_endpoint: "0.0.0.0:6061"
@@ -53,8 +63,9 @@ sorobanRpc:
         params:
           destination_bucket_path: "aws-public-blockchain/v1.1/stellar/ledgers/pubnet"
           region: us-east-2
-    ingestion:
-      captive_core_config: /config/stellar-captive-core.cfg
+    captive_core:
+      config_path: /config/stellar-captive-core.cfg
+      storage_path: /var/lib/stellar-hot/captive-core
       history_archive_urls:
         - https://history.stellar.org/prd/core-live/core_live_001
   ingress:

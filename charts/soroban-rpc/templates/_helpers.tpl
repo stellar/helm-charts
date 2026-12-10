@@ -82,6 +82,37 @@ that cannot start. Called once at the top of the StatefulSet template.
 {{- fail (printf "sorobanRpc.persistence.type is hostPath but sorobanRpc.persistence.hostPath.path is not an absolute path, got %q" $hp) -}}
 {{- end -}}
 {{- end -}}
+{{- $p := .Values.sorobanRpc.persistence | default dict -}}
+{{- if ($p.coldStorage).enabled -}}
+{{- fail "sorobanRpc.persistence.coldStorage was replaced by sorobanRpc.persistence.volumes. To keep the same claim, list it there with name cold-storage, mountPath /var/lib/stellar-cold-storage, and its size and storageClass" -}}
+{{- end -}}
+{{- $names := dict "var-lib-stellar" true -}}
+{{- $paths := dict "/config" true -}}
+{{- if $p.enabled -}}
+{{- $_ := set $paths "/var/lib/stellar" true -}}
+{{- end -}}
+{{- range $i, $vol := $p.volumes -}}
+{{- $at := printf "sorobanRpc.persistence.volumes[%d]" $i -}}
+{{- if not (and $vol.name $vol.mountPath $vol.size) -}}
+{{- fail (printf "%s needs name, mountPath and size" $at) -}}
+{{- end -}}
+{{- $name := toString $vol.name -}}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $name) -}}
+{{- fail (printf "%s.name must be lowercase letters, digits and dashes, got %q" $at $name) -}}
+{{- end -}}
+{{- if hasKey $names $name -}}
+{{- fail (printf "%s.name %q is already used by another volume" $at $name) -}}
+{{- end -}}
+{{- $_ := set $names $name true -}}
+{{- if not (hasPrefix "/" (toString $vol.mountPath)) -}}
+{{- fail (printf "%s.mountPath is not an absolute path, got %q" $at (toString $vol.mountPath)) -}}
+{{- end -}}
+{{- $path := clean (toString $vol.mountPath) -}}
+{{- if hasKey $paths $path -}}
+{{- fail (printf "%s.mountPath %q is already mounted by another volume" $at $path) -}}
+{{- end -}}
+{{- $_ := set $paths $path true -}}
+{{- end -}}
 {{- end -}}
 
 {{/*
@@ -116,9 +147,9 @@ Maps inside lists (TOML arrays of tables) are walked too. Running it twice is ha
 
 {{/*
 True when the StatefulSet has at least one volumeClaimTemplate: the /var/lib/stellar
-PVC, or the cold-storage PVC.
+PVC, or an entry in persistence.volumes.
 */}}
 {{- define "common.hasVolumeClaimTemplates" -}}
 {{- $p := .Values.sorobanRpc.persistence -}}
-{{- if or (and $p.enabled (eq ($p.type | default "pvc") "pvc")) ($p.coldStorage).enabled -}}true{{- end -}}
+{{- if or (and $p.enabled (eq ($p.type | default "pvc") "pvc")) $p.volumes -}}true{{- end -}}
 {{- end -}}

@@ -92,9 +92,9 @@ spec:
           subPathExpr: $(POD_NAMESPACE)/$(POD_NAME)
           {{- end }}
         {{- end }}
-        {{- if (.Values.sorobanRpc.persistence.coldStorage).enabled }}
-        - name: {{ template "common.fullname" . }}-cold-storage
-          mountPath: /var/lib/stellar-cold-storage
+        {{- range .Values.sorobanRpc.persistence.volumes }}
+        - name: {{ template "common.fullname" $ }}-{{ .name }}
+          mountPath: {{ .mountPath | quote }}
         {{- end }}
         ports:
         - containerPort: {{ include "common.rpcPort" . }}
@@ -171,18 +171,26 @@ spec:
     spec:
       accessModes: ["ReadWriteOnce"]
       storageClassName: {{ .Values.sorobanRpc.persistence.storageClass }}
+      {{- with .Values.sorobanRpc.persistence.volumeAttributesClassName }}
+      volumeAttributesClassName: {{ . }}
+      {{- end }}
       resources:
         requests:
           storage: {{ .Values.sorobanRpc.persistence.size | quote }}
   {{- end }}
-  {{- if (.Values.sorobanRpc.persistence.coldStorage).enabled }}
+  {{- range .Values.sorobanRpc.persistence.volumes }}
   - metadata:
-      name: {{ template "common.fullname" . }}-cold-storage
+      name: {{ template "common.fullname" $ }}-{{ .name }}
     spec:
       accessModes: ["ReadWriteOnce"]
-      storageClassName: {{ .Values.sorobanRpc.persistence.coldStorage.storageClass }}
+      {{- with (.storageClass | default $.Values.sorobanRpc.persistence.storageClass) }}
+      storageClassName: {{ . }}
+      {{- end }}
+      {{- with .volumeAttributesClassName }}
+      volumeAttributesClassName: {{ . }}
+      {{- end }}
       resources:
         requests:
-          storage: {{ .Values.sorobanRpc.persistence.coldStorage.size | quote }}
+          storage: {{ .size | quote }}
   {{- end }}
   {{- end }}
