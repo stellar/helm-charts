@@ -290,7 +290,7 @@ sorobanRpc:
     ## rpcv2 uses them to spread its stores over several volumes: point the
     ## rpcv2Config.storage paths at directories under the mounts. Keep every store on a
     ## PVC, the catalog included, so a node replacement loses nothing.
-    ## See ci/rpcv2-archive-values.yaml for the four-volume layout.
+    ## See ci/tiered-archive-values.yaml for the four-volume layout.
     ## Kubernetes does not let a StatefulSet's claim templates change: editing this list
     ## on a deployed release needs the StatefulSet deleted and recreated.
     volumes: []
@@ -357,7 +357,7 @@ sorobanRpc:
   # tolerations:
   #   - key: dedicated
   #     operator: Equal
-  #     value: rpc-v2
+  #     value: rpc-tiered
   #     effect: NoSchedule
 
   ## Example podDisruptionBudget
