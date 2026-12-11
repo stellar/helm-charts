@@ -1,6 +1,7 @@
 ---
-## Lint scenario: the tiered storage engine (rpcVersion v2) with full history. The same four PVCs as the short-retention
-## scenario, with the query and bin volumes sized for the whole history.
+## Lint scenario: the tiered storage engine (rpcVersion v2) with full history, every store on one of four PVCs and
+## nothing on the node's own disk. The gp3-* names are VolumeAttributesClasses the cluster has to provide. The TOML is
+## rpcv2Config as-is.
 global:
   image:
     sorobanRpc:
@@ -21,6 +22,7 @@ sorobanRpc:
     ## query: /var/lib/stellar itself. 3,000 IOPS, 175 MiB/s.
     type: pvc
     storageClass: default
+    ## Size by retention: 8Ti is full history, about 7 days needs 50Gi.
     size: 8Ti
     volumeAttributesClassName: gp3-3000-175
     persistentVolumeClaimRetentionPolicy:
@@ -40,6 +42,7 @@ sorobanRpc:
       ## 3,000 IOPS, 125 MiB/s.
       - name: bin
         mountPath: /var/lib/stellar-bin
+        ## Size by retention: 512Gi is full history, about 7 days needs 10Gi.
         size: 512Gi
         volumeAttributesClassName: gp3-3000-125
   rpcv2Config:
@@ -52,6 +55,7 @@ sorobanRpc:
       txhashes: /var/lib/stellar-bin/txhashes
       scratch: /var/lib/stellar-bin/scratch
     history:
+      ## Full history. For about 7 days: earliest_ledger "now", retention_window 130000.
       earliest_ledger: "genesis"
       retention_window: 0
     service:
