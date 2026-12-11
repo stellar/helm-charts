@@ -68,7 +68,8 @@ sorobanRpc:
   ## v2 needs an image built with rpcv2 enabled. Every published stellar/stellar-rpc tag
   ## refuses --enable-rpcv2, so v2 requires global.image.sorobanRpc.tag to be set.
   ## sorobanRpcConfig is ignored in v2, rpcv2Config is ignored in v1. coreConfig renders
-  ## the captive-core file in both modes.
+  ## the captive-core file in both modes. In v2 the file has no DATABASE line, so captive
+  ## core's database sits with its buckets under rpcv2Config.captive_core.storage_path.
   rpcVersion: v1
 
   ## Free-form rpcv2 configuration, rendered as TOML with toToml. Only used when rpcVersion
