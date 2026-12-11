@@ -83,9 +83,6 @@ that cannot start. Called once at the top of the StatefulSet template.
 {{- end -}}
 {{- end -}}
 {{- $p := .Values.sorobanRpc.persistence | default dict -}}
-{{- if ($p.coldStorage).enabled -}}
-{{- fail "sorobanRpc.persistence.coldStorage was replaced by sorobanRpc.persistence.volumes. To keep the same claim, list it there with name cold-storage, mountPath /var/lib/stellar-cold-storage, and its size and storageClass" -}}
-{{- end -}}
 {{- $names := dict "var-lib-stellar" true -}}
 {{- $paths := dict "/config" true -}}
 {{- if $p.enabled -}}
