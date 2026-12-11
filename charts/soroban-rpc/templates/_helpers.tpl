@@ -64,7 +64,7 @@ that cannot start. Called once at the top of the StatefulSet template.
 {{- fail "sorobanRpc.rpcVersion is v2 but sorobanRpc.rpcv2Config is empty" -}}
 {{- end -}}
 {{- if not (((.Values.global).image).sorobanRpc).tag -}}
-{{- fail "sorobanRpc.rpcVersion is v2 but global.image.sorobanRpc.tag is not set. The default image refuses --enable-rpcv2; set the tag of an image built with rpcv2 enabled" -}}
+{{- fail "sorobanRpc.rpcVersion is v2 but global.image.sorobanRpc.tag is not set. The default image does not have --storage-engine=tiered; set the tag of an image that does" -}}
 {{- end -}}
 {{- $endpoint := ((.Values.sorobanRpc.rpcv2Config).service).endpoint -}}
 {{- $port := printf ":%s" (include "common.rpcPort" .) -}}

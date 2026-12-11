@@ -63,17 +63,17 @@ sorobanRpc:
   ## Which stellar-rpc the pod runs.
   ##   "v1"  the released stellar-rpc. The config file is built from sorobanRpcConfig as
   ##         KEY=VALUE lines. Args: --config-path.
-  ##   "v2"  rpcv2, the full-history stellar-rpc (not GA). The config file is rpcv2Config
-  ##         rendered as TOML. Args: --enable-rpcv2 --config-path.
-  ## v2 needs an image built with rpcv2 enabled. Every published stellar/stellar-rpc tag
-  ## refuses --enable-rpcv2, so v2 requires global.image.sorobanRpc.tag to be set.
+  ##   "v2"  the tiered storage engine, the full-history stellar-rpc (not GA). The config
+  ##         file is rpcv2Config rendered as TOML. Args: --storage-engine=tiered --config-path.
+  ## v2 needs an image that has --storage-engine. No published stellar/stellar-rpc tag has
+  ## it yet, so v2 requires global.image.sorobanRpc.tag to be set.
   ## sorobanRpcConfig is ignored in v2, rpcv2Config is ignored in v1. coreConfig renders
   ## the captive-core file in both modes. In v2 the file has no DATABASE line, so captive
   ## core's database sits with its buckets under rpcv2Config.captive_core.storage_path.
   rpcVersion: v1
 
   ## Free-form rpcv2 configuration, rendered as TOML with toToml. Only used when rpcVersion
-  ## is v2. Every key in stellar-rpc's rpc-v2-sample-config.toml is valid here and nothing
+  ## is v2. Every key in stellar-rpc's rpc-sample-config.toml is valid here and nothing
   ## else is needed: backfill, history and storage paths are ordinary keys in this map.
   ## The chart adds no key of its own. It only checks that:
   ##   - service.endpoint ends with ":<sorobanRpc.port>", so the Service and the readiness
