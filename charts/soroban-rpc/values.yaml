@@ -265,6 +265,8 @@ sorobanRpc:
     ## Only used when type is pvc. The VolumeAttributesClass that sets the volume's IOPS
     ## and throughput (EBS gp3, for one). Omit to leave it off the claim. Needs a cluster
     ## that serves VolumeAttributesClass, GA in Kubernetes 1.34.
+    ## To change it on a deployed release, patch the PVC's volumeAttributesClassName, then
+    ## delete the StatefulSet with --cascade=orphan and upgrade: claim templates are immutable.
     # volumeAttributesClassName: gp3-3000-175
     ## Only used when type is emptyDir. sizeLimit is a ceiling, not a reservation: when the
     ## pod writes more than this, Kubernetes evicts the pod and the directory is deleted.
