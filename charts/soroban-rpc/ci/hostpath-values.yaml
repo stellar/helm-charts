@@ -1,0 +1,16 @@
+---
+## Lint scenario: renders the hostPath branches of the StatefulSet, with one extra PVC
+## beside the hostPath volume. Here for template coverage, not as a layout to copy.
+sorobanRpc:
+  persistence:
+    enabled: true
+    type: hostPath
+    hostPath:
+      path: /mnt/k8s-disks/0/stellar-rpc
+    persistentVolumeClaimRetentionPolicy:
+      whenDeleted: Retain
+      whenScaled: Retain
+    volumes:
+      - name: cold-storage
+        mountPath: /var/lib/stellar-cold-storage
+        size: 10Ti
