@@ -60,7 +60,10 @@ data:
     {{- end }}
   {{- end }}
   stellar-captive-core.cfg: |
+    {{- /* v2 has no DATABASE line: captive core then keeps its database in its working directory, under captive_core.storage_path. */}}
+    {{- if ne (.Values.sorobanRpc.rpcVersion | default "v1") "v2" }}
     DATABASE="sqlite3:///var/lib/stellar/stellar-captive-core.db"
+    {{- end }}
     HTTP_PORT=11626
     PUBLIC_HTTP_PORT=true
     PEER_PORT=11625

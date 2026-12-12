@@ -1,0 +1,76 @@
+---
+## Lint scenario: the tiered storage engine (rpcVersion v2) with full history, every store on one of four PVCs and
+## nothing on the node's own disk. The gp3-* names are VolumeAttributesClasses the cluster has to provide. The TOML is
+## rpcv2Config as-is.
+global:
+  image:
+    sorobanRpc:
+      ## Placeholder for the lint scenario. v2 requires a tag; no image is pulled here.
+      tag: rpcv2-placeholder
+sorobanRpc:
+  rpcVersion: v2
+  configFileName: rpc-v2.toml
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: rpc-tiered
+      effect: NoSchedule
+  nodeSelector:
+    dedicated: rpc-tiered
+  persistence:
+    enabled: true
+    ## query: /var/lib/stellar itself. 3,000 IOPS, 175 MiB/s.
+    type: pvc
+    storageClass: default
+    ## Size by retention: 8Ti is full history, about 7 days needs 50Gi.
+    size: 8Ti
+    volumeAttributesClassName: gp3-3000-175
+    persistentVolumeClaimRetentionPolicy:
+      whenDeleted: Retain
+      whenScaled: Retain
+    volumes:
+      ## 3,000 IOPS, 125 MiB/s.
+      - name: small
+        mountPath: /var/lib/stellar-small
+        size: 10Gi
+        volumeAttributesClassName: gp3-3000-125
+      ## 3,000 IOPS, 175 MiB/s.
+      - name: hot
+        mountPath: /var/lib/stellar-hot
+        size: 100Gi
+        volumeAttributesClassName: gp3-3000-175
+      ## 3,000 IOPS, 125 MiB/s.
+      - name: bin
+        mountPath: /var/lib/stellar-bin
+        ## Size by retention: 512Gi is full history, about 7 days needs 10Gi.
+        size: 512Gi
+        volumeAttributesClassName: gp3-3000-125
+  rpcv2Config:
+    storage:
+      ## query: ledgers, events, events_index and txhash_index default to paths under it.
+      data_path: /var/lib/stellar/rpc-v2
+      catalog: /var/lib/stellar-small/catalog
+      hot_wal: /var/lib/stellar-small/hot-wal
+      hot: /var/lib/stellar-hot/hot
+      txhashes: /var/lib/stellar-bin/txhashes
+      scratch: /var/lib/stellar-bin/scratch
+    history:
+      ## Full history. For about 7 days, set retention_window to 130000.
+      earliest_ledger: "genesis"
+      retention_window: 0
+    service:
+      endpoint: "0.0.0.0:8000"
+      admin_endpoint: "0.0.0.0:6061"
+    backfill:
+      datastore:
+        type: S3
+        params:
+          destination_bucket_path: "aws-public-blockchain/v1.1/stellar/ledgers/pubnet"
+          region: us-east-2
+    captive_core:
+      config_path: /config/stellar-captive-core.cfg
+      storage_path: /var/lib/stellar-hot/captive-core
+      history_archive_urls:
+        - https://history.stellar.org/prd/core-live/core_live_001
+  ingress:
+    enabled: false
