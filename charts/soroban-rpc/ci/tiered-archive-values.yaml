@@ -55,7 +55,7 @@ sorobanRpc:
       txhashes: /var/lib/stellar-bin/txhashes
       scratch: /var/lib/stellar-bin/scratch
     history:
-      ## Full history. For about 7 days: earliest_ledger "now", retention_window 130000.
+      ## Full history. For about 7 days, set retention_window to 130000.
       earliest_ledger: "genesis"
       retention_window: 0
     service:
