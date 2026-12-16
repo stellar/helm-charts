@@ -65,7 +65,7 @@ data:
     DATABASE="sqlite3:///var/lib/stellar/stellar-captive-core.db"
     {{- end }}
     HTTP_PORT=11626
-    PUBLIC_HTTP_PORT=true
+    PUBLIC_HTTP_PORT=false
     PEER_PORT=11625
     {{ if not (kindIs "invalid" (.Values.sorobanRpc.coreConfig).logFilePath) -}}
     LOG_FILE_PATH={{ .Values.sorobanRpc.coreConfig.logFilePath | quote }}
