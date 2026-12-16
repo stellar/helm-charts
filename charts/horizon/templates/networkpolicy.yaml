@@ -1,0 +1,81 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- if .Values.ingest.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "common.fullname" . }}-ingest
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "common.fullname" . }}-ingest
+    chart: {{ include "common.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "common.fullname" . }}-ingest
+  policyTypes:
+  - Ingress
+  ingress:
+  ## The Horizon API, from anywhere.
+  - ports:
+    - port: {{ .Values.ingest.horizonConfig.port }}
+      protocol: TCP
+  ## Captive core's HTTP port, from this release's web pods and networkPolicy.coreFrom.
+  - from:
+    - podSelector:
+        matchLabels:
+          app: {{ include "common.fullname" . }}-web
+    {{- with .Values.networkPolicy.coreFrom }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    ports:
+    - port: 11626
+      protocol: TCP
+  {{- with .Values.networkPolicy.metricsFrom }}
+  ## The Horizon admin port and the core exporter, from networkPolicy.metricsFrom.
+  - from:
+    {{- toYaml . | nindent 4 }}
+    ports:
+    - port: {{ $.Values.ingest.horizonConfig.adminPort }}
+      protocol: TCP
+    {{- if $.Values.ingest.coreExporter.enabled }}
+    - port: 9473
+      protocol: TCP
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- if .Values.web.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "common.fullname" . }}-web
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "common.fullname" . }}-web
+    chart: {{ include "common.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "common.fullname" . }}-web
+  policyTypes:
+  - Ingress
+  ingress:
+  ## The Horizon API, from anywhere.
+  - ports:
+    - port: {{ .Values.web.horizonConfig.port }}
+      protocol: TCP
+  {{- with .Values.networkPolicy.metricsFrom }}
+  ## The Horizon admin port, from networkPolicy.metricsFrom.
+  - from:
+    {{- toYaml . | nindent 4 }}
+    ports:
+    - port: {{ $.Values.web.horizonConfig.adminPort }}
+      protocol: TCP
+  {{- end }}
+{{- end }}
+{{- end }}

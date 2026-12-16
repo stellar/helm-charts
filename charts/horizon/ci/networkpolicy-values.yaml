@@ -1,0 +1,17 @@
+---
+## Lint scenario: both components with the optional NetworkPolicies, the core
+## exporter, and Prometheus in a "monitoring" namespace allowed to scrape.
+ingest:
+  enabled: true
+  existingSecret: "horizon-db"
+  coreExporter:
+    enabled: true
+web:
+  enabled: true
+  existingSecret: "horizon-db"
+networkPolicy:
+  enabled: true
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
