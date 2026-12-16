@@ -52,6 +52,28 @@ global:
       ##
       pullPolicy: Always
 
+## Optional NetworkPolicies for the ingest and web pods. They only take effect in
+## clusters whose network plugin enforces NetworkPolicy.
+##
+## When enabled, the pods accept:
+##   - the Horizon API port, from anywhere
+##   - captive core's HTTP port (11626, ingest only), from this release's web pods and
+##     coreFrom. This port serves stellar-core's admin commands with no auth.
+##   - the Horizon admin port (metrics, pprof, ingestion filters) and the core exporter,
+##     from metricsFrom only. Leave metricsFrom empty and no one can reach them,
+##     Prometheus included.
+## Everything else is dropped, including captive core's peer port. Egress is not limited.
+networkPolicy:
+  enabled: false
+  ## NetworkPolicyPeers, e.g. the namespace your Prometheus runs in:
+  # metricsFrom:
+  #   - namespaceSelector:
+  #       matchLabels:
+  #         kubernetes.io/metadata.name: monitoring
+  metricsFrom: []
+  ## Extra NetworkPolicyPeers allowed to reach captive core's HTTP port.
+  coreFrom: []
+
 ## Optional CloudNativePG resources for in-cluster Horizon database
 ##
 ## When enabled, this chart can create a CNPG Cluster and a DATABASE_URL secret
